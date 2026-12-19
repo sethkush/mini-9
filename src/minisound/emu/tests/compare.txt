@@ -1,0 +1,12 @@
+# Upstream vs. this fork: reference tone, volume sweep, the same buffer
+# five times at half volume (must not get quieter), an alert.
+wait 8
+44.1 kHz 16-bit
+wait 1
+Volume sweep
+wait 1
+Same buffer x5 at 50%
+wait 1
+SysBeep
+wait 2
+snapshot

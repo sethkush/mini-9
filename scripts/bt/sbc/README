@@ -1,0 +1,10 @@
+SBC encoder design and checks (src/btd/sbc.c). Run on linuxbox (has sbcdec):
+
+  python3 sbcref.py        measure the reference decoder's synthesis waveform
+                           for each subband -> /tmp/sbc_basis.json (each spans
+                           80 samples, energy 8, shifts 8 per block)
+  python3 sbctest.py [BP]  Python encoder round trip through sbcdec: SNR
+  hosttest.c               the C encoder on the host: tones -> tone.sbc; decode
+                           on linuxbox and compare (64.8 dB at bitpool 53)
+
+src/btd/sbcbasis.h is sbc_basis.json, rows divided by 8 (the energy).

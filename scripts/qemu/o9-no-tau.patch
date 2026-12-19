@@ -1,0 +1,15 @@
+--- a/target/ppc/misc_helper.c
++++ b/target/ppc/misc_helper.c
+@@ -448,6 +448,12 @@
+     target_ulong v, t;
+     int i;
+ 
++    /* os9lives: O9_NO_TAU=1 behaves like the MPC7447A, which has no TAU:
++     * the thermal valid bit is never set. */
++    if (getenv("O9_NO_TAU")) {
++        return;
++    }
++
+ #define THRM1_TIN       (1 << 31)
+ #define THRM1_TIV       (1 << 30)
+ #define THRM1_THRES(x)  (((x) & 0x7f) << 23)

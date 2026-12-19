@@ -1,0 +1,4 @@
+GetOTInstallInfo
+ValidateHardware
+InitStreamModule
+TerminateStreamModule

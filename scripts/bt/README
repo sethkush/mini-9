@@ -1,0 +1,136 @@
+Bluetooth test partner: linuxbox's USB dongle (hci0) plays devices for
+os9lives Bluetooth (src/btd) on the mini. Run on linuxbox with sudo; no
+bluetoothd needed (sudo btmgmt power on first).
+
+The fakes behave like real devices, not just enough for the Mac (strict by
+default; --old/--lenient give the old, forgiving ones):
+
+hiddev.py             shared by fakekbd and fakemouse: a HID device that
+                      reconnects by itself and sends the waking report at
+                      once, in its own report format, before the host's
+                      SET_PROTOCOL; answers control requests (HANDSHAKE,
+                      DATA), takes LED output reports, asks for sniff mode
+                      when idle (--sniff)
+fakemouse.py [click] [--profile boot|logi|noid] [--sniff] [--old]
+                      a mouse calling back: a nudge, then right 100 and back
+                      in uneven ~10 ms steps, (click); the pointer is at
+                      harness peek 0x830 4 (v, h)
+fakehold.py [SECS]    move onto the File menu and hold the button SECS, then
+                      let go: OS 9 tracks the menu meanwhile, starving apps
+fakesec.py            the same as fakemouse, authenticated and encrypted:
+                      first give both sides one key --
+                        harness: gpoke btCt 352 <linuxbox addr><key>, then
+                                 gpoke btCt 348 <keySeq + 1>
+                        linuxbox:  loadkey.py $MINI_BDADDR <key>
+loadkey.py ADDR KEY   load a link key into Linux's Bluetooth stack (mgmt)
+pairpeer.py [SECS]    a new mouse waiting to be paired (discoverable, SSP
+                      off, PIN 0000), then takes the HID channels and moves
+                      the pointer; on the Mac: Pair New Device in the strip
+                      (or harness gpoke btCt 376 <pairSeq+1>, then
+                      gpoke btCt 724 <index> <pickSeq+1>)
+pairkbd.py [SECS]     a new keyboard that pairs with a typed PIN: when the
+                      Mac asks, it "types" what /tmp/kbdpin holds (write the
+                      PIN btstate.sh shows; a wrong one tests failure), then
+                      types a line. Mac: Pair New Device in the panel
+fakekbd.py [TEXT] [--profile boot|noid] [--sniff] [--old]
+                      a keyboard calling back, typing TEXT as a person does
+                      (8 keys/s, keys overlapping); read what the harness
+                      (in front) got with "keys". noid: a keyboard with one
+                      report and no report id (the waking key tests the
+                      Mac reading it before boot protocol)
+fakeclick.py          a mouse clicking where the pointer is
+fakesink.py [SECS] [--profile multi|sbc|budget] [--call MAC] [--stay]
+            [--refuse-start N] [--buttons vol+,mute,play,...] [--wait-avctp] [--lenient]
+                      headphones: an A2DP sink, strict as real ones (AVDTP
+                      states and error codes, A2DP configuration errors,
+                      SCMS-T and delay reporting listed, MTU 895, every
+                      media packet checked: RTP, sequence, timestamps, SBC
+                      headers against the configuration); multi lists AAC
+                      and aptX before SBC; --call: power-on behaviour (SDP
+                      for the Mac's audio source, then they set the stream
+                      up and wait for the Mac to START it); as remote
+                      control (AVRCP controller) asks UNIT/SUBUNIT INFO and
+                      the 1.3 capabilities, then presses --buttons once
+                      streaming (or after 20 s), checking every answer.
+                      Saves the stream to /tmp/a2dp.sbc. audiorun.sh takes
+                      SINK_ARGS="--profile ...". Start
+                      the Mac's test tone with (harness, linuxbox's address)
+                        gpoke btCt 992 00AABBCCDDEE<seconds, 4 hex digits>
+                        gpoke btCt 988 <avSeq + 1>
+                      (needs a shared key: see fakesec.py)
+a2dpcheck.py          decode /tmp/a2dp.sbc, measure the 440 Hz / 1 kHz tone
+pairaudio.py [SECS]   new headphones waiting to be paired (audio class, PIN
+                      0000) with fakesink.py listening; on the Mac: Pair New
+                      Device in the strip. To pair linuxbox again, first forget
+                      it: gpoke btCt 1032 00AABBCCDDEE, gpoke btCt 1028 <seq+1>
+harness "sdevplay SECS loud"  a sound through Bluetooth Audio (volume raised
+                      for it: the Mac's is 0)
+fakenap.py [SECS]     a network access point (Bluetooth PAN, NAP): BNEP on
+                      PSM 15, TAP pan0 at 10.15.0.1/24 with dnsmasq giving
+                      10.15.0.10-50. Run as root (sudo -n). On the Mac: tick
+                      "Use for TCP/IP (Bluetooth)" for linuxbox in the Bluetooth
+                      control panel, then TCP/IP: Connect via Bluetooth. The
+                      Mac is usually 10.15.0.17; ping it from linuxbox. Don't
+                      start a second one before the first has exited (pan0
+                      must be gone, or dnsmasq cannot bind).
+sdpq.py ADDR [UUID..] ask a device's SDP server for services (default Serial
+                      Port 1101 and Object Push 1105); no BlueZ tools needed
+obexpush.py ADDR CH FILE [NAME]  send a file by OBEX Object Push, as a phone
+                      does; the Mac's File Exchange is channel 2
+rfser.py ADDR CH TEXT [SECS]  connect to the serial port service (the Mac's
+                      is channel 1), send TEXT, print what comes back. On the
+                      Mac: harness "serial SECS TEXT" opens the port as an app
+fakespp.py [SECS] [CH]   a serial port device for the Mac to dial: SDP
+                      record and RFCOMM channel CH (default 3), answering
+                      each line with "echo: LINE"; on the Mac tick "Use for
+                      Bluetooth Serial" for it, then open the port
+fakehs.py [SECS] [CH] [hfp|hsp] [MAC]  a headset: SDP record and the hands-free
+                      side of Hands-Free (or Headset) on RFCOMM channel CH
+                      (default 5); on the voice link it sends a 400 Hz tone
+                      as the microphone and saves what it hears to
+                      /tmp/hs-in.raw. voicetest.sh calls it from the Mac
+                      and measures both directions. As a sound input on the
+                      Mac: `hw.sh h record SECS RATE SIZE` records from
+                      "Bluetooth Headset" (the .BtMic driver, src/btmic) as
+                      an application does; fetch Preferences
+                      "os9lives-record.raw" and run tone.py on it. With MAC
+                      it first calls the Mac, as a headset switched on does
+                      (SDP for the audio gateway, the call set up, no voice
+                      link until the Mac has sound); `touch /tmp/hs-button`
+                      presses its button. As the
+                      earpiece: `hw.sh h sdevplay 3 hs` plays 660 Hz left,
+                      1320 Hz right through the headset's sound output
+                      (mixed to mono); copy linuxbox's /tmp/hs-in.raw and run
+                      `tone.py hs-in.raw 8000 16 le 660 1320`.
+tone.py FILE RATE SIZE [le] [FREQ...]  tones in such a recording (400 Hz
+                      by default): where the sound starts, their
+                      amplitudes, and the rest
+fakeopp.py [SECS] [CH] [refuse]  a phone taking files: SDP record and OBEX
+                      Object Push on RFCOMM channel CH (default 9), saving
+                      to /tmp/opp/ with size and MD5; "refuse" answers
+                      Forbidden. On the Mac: select the device in the
+                      Bluetooth panel, File > Send File
+sdpbrowse.py [MAX]    browse the Mac's every SDP record (the public browse
+                      group, as BlueZ does after pairing) in parts of at most
+                      MAX bytes (default 64), following continuation states;
+                      prints the records, flags oversized parts
+
+Against the real Linux stack (BlueZ 5 and bluez-alsa), not the fakes:
+bluez.sh up [NAME]    start dbus, bluetoothd, bluealsa (A2DP sink, HFP/HSP
+                      unit) and bzagent.py (PIN 0000, says yes); linuxbox is
+                      then a discoverable headset. Pair it from the Mac's
+                      Bluetooth panel.
+bluez.sh rec SECS [PROFILE FMT]  record what the Mac plays to /tmp/bz.wav
+                      (a2dp, cd; for the earpiece: sco "S16_LE -r 8000 -c 1")
+bluez.sh down         stop all of it; the fakes work again
+bzagent.py            the pairing agent bluez.sh starts
+wavpeak.py FILE       peak per quarter second of a WAV
+  Buttons: dbus-send --system --dest=org.bluez /org/bluez/hci0/dev_<MAC>
+  org.bluez.MediaControl1.Play (VolumeUp, Pause, Next...). bluez-alsa holds
+  short runs of one sample where SCO packets are late on linuxbox's USB; btmon
+  -S shows every packet arriving, so those are not the Mac's.
+
+linkstress.py ACTION [--mac MAC]  disturb the link to the Mac (raw HCI):
+                      role master|slave, pkt single|dm1|multi, sniff [MS],
+                      active, encrypt off|on, vanish SECS (the radio goes
+                      away, as out of range), disconnect [REASON], info

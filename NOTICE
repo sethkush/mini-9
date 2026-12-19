@@ -1,0 +1,125 @@
+mini-9
+Copyright (c) 2026 sethkush
+
+This project is licensed under the ISC License (see LICENSE), except for
+the parts listed below, which keep their own licenses.
+
+
+1. src/bwn: FreeBSD bwn (BSD-2-Clause, with a binary disclaimer condition)
+--------------------------------------------------------------------------
+
+The G-PHY and BCM2050 radio code in src/bwn comes from FreeBSD's bwn driver
+(sys/dev/bwn, commit 6b677718fba317b60572ad46645303f88405a542). It is
+Copyright (c) 2009-2010 Weongyo Jeong, (c) 2016 Landon Fuller and (c) 2017
+The FreeBSD Foundation, and is licensed under the BSD 2-clause license given
+at the top of each file. Its notices must stay in the source. The license
+also has a condition on binaries: anyone redistributing a built driver
+(BCM43xx.ndrv) must include at least the following disclaimer, and must
+require the same of anyone they redistribute it to:
+
+  NO WARRANTY
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+  ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+  LIMITED TO, THE IMPLIED WARRANTIES OF NONINFRINGEMENT, MERCHANTIBILITY
+  AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL
+  THE COPYRIGHT HOLDERS OR CONTRIBUTORS BE LIABLE FOR SPECIAL, EXEMPLARY,
+  OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+  SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+  INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
+  IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF
+  THE POSSIBILITY OF SUCH DAMAGES.
+
+See src/bwn/README.md for what was changed.
+
+
+2. WiFi firmware: OpenFWWF (GPL-2.0), not covered by the ISC License
+--------------------------------------------------------------------
+
+The Broadcom 802.11 core runs microcode. This project uses OpenFWWF, the
+Open FirmWare for WiFi networks (University of Brescia), which is licensed
+under the GNU General Public License, version 2. The full text is in
+LICENSES/GPL-2.0.txt.
+
+OpenFWWF is not in this repository. scripts/fetch-openfwwf.sh downloads
+Fedora's b43-openfwwf-5.2-46.fc43 package (OpenFWWF 5.2), checks its
+SHA-256, and packs ucode5.fw, b0g0initvals5.fw and b0g0bsinitvals5.fw into
+src/ndrv/fwblob.c (git-ignored). `make fwdriver` then compiles that
+firmware into BCM43xx.ndrv.
+
+So a BCM43xx.ndrv built with `make fwdriver`, including any binary release
+of it, contains OpenFWWF. The firmware in such a binary remains under
+GPL-2.0; the ISC License does not apply to it. Each binary release of the
+driver has the exact firmware source it contains attached to the release.
+Fedora's source package is at https://src.fedoraproject.org/rpms/b43-openfwwf.
+
+The build without firmware (plain `make`) contains no OpenFWWF.
+
+
+2a. src/minisound: Mini Sound Enabler (GPL-3.0), not covered by the ISC License
+------------------------------------------------------------------------------
+
+src/minisound is a fork of MiniSoundEnabler 3.1 by Vittorio Picone
+(https://github.com/VikSn0w/MiniSoundEnabler), itself based on Matouš
+Pikous's MacMiniAudioFix. It is licensed under the GNU General Public
+License, version 3; the full text is in src/minisound/LICENSE. The ISC
+License does not apply to anything in that directory or to the extension
+built from it.
+
+Changes in this fork: volume on a decibel curve, ramped, without touching
+the source's samples (src/VolumeLogic.c, with tests); AudioProbe plays one
+buffer repeatedly at half volume; the startup icon is the OS 9 extension
+tile and advances like ShowINIT; Retro68/build.sh also works with a Retro68
+built on Apple's Universal Interfaces. Upstream's design and planning notes
+(docs/superpowers) are not included.
+
+
+3. src/ndrv/ndrv.lds: classicvirtio (MIT)
+-----------------------------------------
+
+The linker script src/ndrv/ndrv.lds is copied from Elliot Nunn's
+classicvirtio (https://github.com/elliotnunn/classicvirtio), Copyright (c)
+2024 Elliot Nunn, MIT license; its header is kept. The NDRV build recipe and
+PCI/BAR access patterns follow the same project.
+
+
+4. scripts/qemu/o9-no-tau.patch
+-------------------------------
+
+A small patch to QEMU (GPL-2.0), used only to test in the emulator. It is a
+change to QEMU's source and is offered under QEMU's license, GPL-2.0.
+
+
+5. References, not copied
+-------------------------
+
+The Broadcom chip support in src/bcm was written from the reverse-engineered
+specifications at bcm-v4.sipsolutions.net. The Linux b43 driver and FreeBSD
+bwn were used as behavioural references; some register offsets and
+constants cite them. Apple's AirPort software interfaces were described from
+the behaviour and disassembly of Apple's binaries (docs/airport-re); no
+Apple code is included.
+
+
+6. External software, not included
+----------------------------------
+
+- MacOS9Lives (https://macos9lives.com) made Mac OS 9.2.2 boot on the
+  Mac mini G4. This project builds on their modified system and ROM; none of
+  it is included.
+- Retro68 (https://github.com/autc04/Retro68) is the cross-compiler. Its
+  runtime library is GPL-3.0+ with the GCC Runtime Library Exception, so it
+  places no license conditions on the programs built here.
+- Apple's Universal Interfaces 3.4 (from MPW 3.5 Golden Master) are needed
+  to build and are not redistributable; you supply them.
+- Apple's AirPort 2.x software (the AirPort application, AirPort Driver
+  file and Control Strip module) is used at run time and is not included.
+
+
+7. Trademarks
+-------------
+
+The Bluetooth word mark and logos are registered trademarks owned by
+Bluetooth SIG, Inc. Apple, Mac, Mac OS, AirPort and Mac mini are trademarks
+of Apple Inc. Broadcom is a trademark of Broadcom Inc. This project is not
+affiliated with or endorsed by any of them.
